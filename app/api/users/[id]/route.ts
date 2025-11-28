@@ -3,19 +3,16 @@ import connectDB from '@/lib/db/mongodb';
 import User from '@/models/User';
 import { auth } from '@/lib/auth.config';
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await context.params;
     const session = await auth();
     if (!session) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
     await connectDB();
-
-    const user = await User.findById(params.id).select('-password');
+    const user = await User.findById(id).select('-password');
 
     if (!user) {
       return NextResponse.json({ message: 'User not found' }, { status: 404 });
@@ -24,29 +21,22 @@ export async function GET(
     return NextResponse.json(user);
   } catch (error) {
     console.error('Get user error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
   }
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await context.params;
     const session = await auth();
     if (!session) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
     const { name, email, role, status, password } = await req.json();
-
     await connectDB();
 
-    const user = await User.findById(params.id);
-
+    const user = await User.findById(id);
     if (!user) {
       return NextResponse.json({ message: 'User not found' }, { status: 404 });
     }
@@ -71,18 +61,13 @@ export async function PUT(
     });
   } catch (error) {
     console.error('Update user error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await context.params;
     const session = await auth();
     if (!session) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -90,20 +75,14 @@ export async function DELETE(
 
     await connectDB();
 
-    const user = await User.findByIdAndDelete(params.id);
-
+    const user = await User.findByIdAndDelete(id);
     if (!user) {
       return NextResponse.json({ message: 'User not found' }, { status: 404 });
     }
 
-    return NextResponse.json({
-      message: 'User deleted successfully',
-    });
+    return NextResponse.json({ message: 'User deleted successfully' });
   } catch (error) {
     console.error('Delete user error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
   }
 }
